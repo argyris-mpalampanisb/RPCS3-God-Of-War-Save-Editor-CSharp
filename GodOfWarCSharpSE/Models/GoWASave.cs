@@ -335,6 +335,7 @@ public class GoWASave
         int tableEnd = KPtr + OffInvStart + 16 * MaxInventoryEntries;
         Bytes.AsSpan(KPtr + OffInvStart + 16 * invCount, tableEnd - (KPtr + OffInvStart + 16 * invCount)).Clear();
 
+        SaveIO.BeginAction();
         SaveIO.Write(LoadedPath, Bytes);
 
         Modified = false;

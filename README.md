@@ -311,8 +311,9 @@ The status line at the bottom of the editor tells you what was loaded or saved, 
 > To undo an edit, copy the files from the matching timestamp folder back into the save folder.
 > Backups are kept outside the RPCS3 save folder on purpose, since extra files there can confuse the game.
 >
-> **Start New Game** is disabled for now: the bundled blank-save templates are placeholders, not
-> real slot files. Ascension saves hold at most 32 inventory items; saving more is refused.
+> **Start New Game** (GoW1/GoW2) asks for a second click, backs up the slot, then writes a fresh
+> blank slot (templates from Wulf2k's original GoWSaveEdit) with a valid checksum.
+> Ascension saves hold at most 32 inventory items; saving more is refused.
 >
 > Saves copied from a real PS3 are encrypted (they come with a `PARAM.PFD`). Decrypt them first,
 > e.g. with Apollo Save Tool, before opening them here.
@@ -329,6 +330,7 @@ _Coming soon._
 
 | Version | Date | Changes |
 |:--------|:-----|:--------|
+| 1.0.3 | 2026-11-28 | **Start New Game works**: the bundled blank-slot templates were 1 KB zero-filled placeholders; they are now the real 81 920 / 40 960-byte templates from Wulf2k's GoWSaveEdit · Each Save / New Game gets its own backup folder (two actions within a few seconds used to share one, losing the in-between state) · `tests/RoundTrip` regression test |
 | 1.0.2 | 2026-11-28 | **Fixed GoW1/GoW2 slot checksum** (every edited slot used to get a wrong one) · MASTER.BIN difficulty/progress/bonus written at the right offsets (used to overwrite the next slot's index, and GoW2 slot 10 overwrote the global flags) · Start New Game no longer overwrites slots with the 1 KB zero-filled placeholder template; asks twice when a valid template exists · Automatic backups + atomic writes · Values are no longer rounded on save (positions, health, …) · Untouched GoW2 second-weapon / costume bytes and Ascension stance bytes preserved · GoW1 Athena's Blades no longer resets the Blade of Chaos level · GoW3: no crash on Save before Open, status line, file validation · Ascension: 32-item inventory limit enforced, items keep their own records, unknown item IDs no longer crash, saves always go back to the loaded file · I/O errors shown instead of crashing · **Radio buttons fixed** in GoW1/2/3 (costume, difficulty and weapon choices showed the wrong selection and wrote 0 when clicked) · GoW2 selection split into *Selected Magic* (byte 217) and *Selected Weapon* (byte 218), which the game keeps at the same time |
 | 1.0.1 | 2026-11-17 | App now exits when the launcher is closed (editors no longer leave a hidden window running) · GoW1/GoW2 slot buttons and editor tabs fixed (only the Master page was reachable) · Ascension editor wired up, ported from ReactiveUI to CommunityToolkit.Mvvm (fixes crash on open) · Ascension load/save aligned with the original editor: empty `DAT-1` no longer blocks other slots, correct flag values written, Amulet values saved, sub-weapon / unlock / element-selection inventory sync fixed, culture-safe number parsing · Status line with load/save errors in GoW1, GoW2 and Ascension · Slot files are also searched in neighbouring save folders · Smaller font in all editors for readability · Removed incompatible `Avalonia.ReactiveUI` package |
 | 1.0.0 | 2026-11-16 | Initial release: full port of GoWSaveEdit to .NET 11 / Avalonia |

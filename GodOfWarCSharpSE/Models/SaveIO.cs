@@ -21,10 +21,12 @@ public static class SaveIO
     /// <summary>Folder that received the most recent backup (empty if none yet).</summary>
     public static string LastBackupFolder { get; private set; } = "";
 
-    // One timestamp per editor session + save action, so all files written by a
-    // single Save click land in the same backup folder.
+    // One backup folder per save action: every file written by one Save / New Game
+    // click lands together, and the next action always gets a fresh folder.
     private static string _stamp = "";
-    private static DateTime _stampTime;
+
+    /// <summary>Call at the start of each save action (Save, New Game).</summary>
+    public static void BeginAction() => _stamp = "";
 
     public static void Write(string path, byte[] data)
     {
@@ -40,14 +42,16 @@ public static class SaveIO
     {
         if (!File.Exists(path)) return;
 
-        var now = DateTime.Now;
-        if (_stamp.Length == 0 || (now - _stampTime).TotalSeconds > 5)
-        {
-            _stamp = now.ToString("yyyyMMdd-HHmmss");
-        }
-        _stampTime = now;
-
         string saveFolderName = new DirectoryInfo(Path.GetDirectoryName(Path.GetFullPath(path))!).Name;
+        if (_stamp.Length == 0)
+        {
+            // Unique per action, even for two actions in the same second
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            string candidate = stamp;
+            for (int n = 2; Directory.Exists(Path.Combine(BackupRoot, saveFolderName, candidate)); n++)
+                candidate = $"{stamp}-{n}";
+            _stamp = candidate;
+        }
         string dir = Path.Combine(BackupRoot, saveFolderName, _stamp);
         Directory.CreateDirectory(dir);
 

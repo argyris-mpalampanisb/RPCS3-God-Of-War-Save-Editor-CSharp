@@ -170,6 +170,7 @@ public class GoW3Save
     // --- Save ---
     public bool Save()
     {
+        SaveIO.BeginAction();
         if (!IsUserData)
         {
             if (_sfo.Length > 0)

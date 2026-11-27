@@ -185,6 +185,7 @@ public class GoW1Save
     // --- Save ---
     public bool Save()
     {
+        SaveIO.BeginAction();
         if (IsMaster)
         {
             SaveIO.Write(Path.Combine(SaveFolder, "MASTER.BIN"), _data);
@@ -235,6 +236,7 @@ public class GoW1Save
         string? problem = TemplateProblem(blankSave);
         if (problem is not null) { LastError = problem; return false; }
 
+        SaveIO.BeginAction();
         blankSave = (byte[])blankSave.Clone();
         uint csum = SaveFile.ComputeChecksum(blankSave.AsSpan(0, blankSave.Length - 4));
         SaveFile.WriteUInt32(blankSave, blankSave.Length - 4, csum, true);
