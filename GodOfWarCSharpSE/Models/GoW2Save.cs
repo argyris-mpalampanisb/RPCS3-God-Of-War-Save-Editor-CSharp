@@ -88,26 +88,13 @@ public class GoW2Save
     public byte EHLvl { get => (byte)(_data[215] + 1); set { _data[215] = (byte)(value - 1); Modified = true; } }
     public byte BoOLvl { get => (byte)(_data[216] + 1); set { _data[216] = (byte)(value - 1); Modified = true; } }
 
-    // Selected weapon: 1=PR, 2=CR, 3=TB, 6=AQ, 16=EH, 14=SoD, 15=BH, 17=BoO.
-    // The game keeps BOTH bytes filled: 217 = main weapon, 218 = second weapon
-    // (real saves have e.g. 217=1, 218=17). Setting one group leaves the other alone;
-    // the old setter cleared both and lost the second weapon on every save.
-    public byte SelectedWeapon
-    {
-        get
-        {
-            byte v = _data[217];
-            if (v != 0) return v;
-            return _data[218];
-        }
-        set
-        {
-            if (value is 1 or 2 or 3 or 6 or 16) { if (_data[217] == value) return; _data[217] = value; }
-            else if (value is 14 or 15 or 17) { if (_data[218] == value) return; _data[218] = value; }
-            else return;
-            Modified = true;
-        }
-    }
+    // The game keeps two selections at once (real saves have e.g. 217=1, 218=17):
+    //   byte 217 = selected magic:  1=Poseidon's Rage, 2=Cronos' Rage, 3=Typhon's Bane,
+    //                               6=Atlas Quake, 16=Head of Euryale
+    //   byte 218 = selected weapon: 14=Spear of Destiny, 15=Barbarian's Hammer, 17=Blade of Olympus
+    // Each is only rewritten when it changes.
+    public byte SelectedMagic { get => _data[217]; set { if (value == _data[217]) return; _data[217] = value; Modified = true; } }
+    public byte SelectedSubWeapon { get => _data[218]; set { if (value == _data[218]) return; _data[218] = value; Modified = true; } }
 
     public bool ForcedSubweapon { get => _data[219] != 0; set { _data[219] = (byte)(value ? 1 : 0); Modified = true; } }
     public byte GorgonEyes { get => _data[220]; set { _data[220] = value; Modified = true; } }

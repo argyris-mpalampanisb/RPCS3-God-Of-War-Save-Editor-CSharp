@@ -79,14 +79,14 @@
               <Border BorderBrush="Gray" BorderThickness="1" Padding="8">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Default Costume" FontWeight="Bold" />
-                  <RadioButton Content="Kratos" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                  <RadioButton Content="Fear Kratos" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                  <RadioButton Content="Apollo" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                  <RadioButton Content="Morpheus" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
-                  <RadioButton Content="Phantom of Chaos" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=4}" />
-                  <RadioButton Content="Forgotten Warrior" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=5}" />
-                  <RadioButton Content="Dominus" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=6}" />
-                  <RadioButton Content="Deimos (DLC)" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=7}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Kratos" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Fear Kratos" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Apollo" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Morpheus" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Phantom of Chaos" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=4}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Forgotten Warrior" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=5}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Dominus" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=6}" />
+                  <RadioButton GroupName="DefaultCostume" Content="Deimos (DLC)" IsChecked="{Binding DefaultCostume, Converter={StaticResource IntToRadio}, ConverterParameter=7}" />
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -115,22 +115,22 @@
               <!-- Costume & Difficulty -->
               <StackPanel Spacing="4">
                 <TextBlock Text="Costume" FontWeight="Bold" />
-                <RadioButton Content="Kratos" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                <RadioButton Content="Fear Kratos" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                <RadioButton Content="Apollo" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                <RadioButton Content="Morpheus" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
-                <RadioButton Content="Phantom of Chaos" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=4}" />
-                <RadioButton Content="Forgotten Warrior" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=5}" />
-                <RadioButton Content="Dominus" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=6}" />
-                <RadioButton Content="Deimos (DLC)" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=7}" />
+                <RadioButton GroupName="CurrCost" Content="Kratos" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                <RadioButton GroupName="CurrCost" Content="Fear Kratos" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                <RadioButton GroupName="CurrCost" Content="Apollo" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                <RadioButton GroupName="CurrCost" Content="Morpheus" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                <RadioButton GroupName="CurrCost" Content="Phantom of Chaos" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=4}" />
+                <RadioButton GroupName="CurrCost" Content="Forgotten Warrior" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=5}" />
+                <RadioButton GroupName="CurrCost" Content="Dominus" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=6}" />
+                <RadioButton GroupName="CurrCost" Content="Deimos (DLC)" IsChecked="{Binding CurrCost, Converter={StaticResource IntToRadio}, ConverterParameter=7}" />
               </StackPanel>
 
               <StackPanel Spacing="4">
                 <TextBlock Text="Difficulty" FontWeight="Bold" />
-                <RadioButton Content="Easy" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                <RadioButton Content="Normal" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                <RadioButton Content="Hard" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                <RadioButton Content="Very Hard" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                <RadioButton GroupName="CurrDiff" Content="Easy" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                <RadioButton GroupName="CurrDiff" Content="Normal" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                <RadioButton GroupName="CurrDiff" Content="Hard" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                <RadioButton GroupName="CurrDiff" Content="Very Hard" IsChecked="{Binding CurrDiff, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
               </StackPanel>
             </StackPanel>
 

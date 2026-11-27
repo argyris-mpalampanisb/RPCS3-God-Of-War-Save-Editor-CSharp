@@ -160,19 +160,19 @@
             <StackPanel Orientation="Horizontal" Spacing="24">
               <StackPanel Spacing="4">
                 <TextBlock Text="Difficulty" FontWeight="Bold" />
-                <RadioButton Content="Easy" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                <RadioButton Content="Normal" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                <RadioButton Content="Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                <RadioButton Content="Very Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                <RadioButton GroupName="Difficulty" Content="Easy" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                <RadioButton GroupName="Difficulty" Content="Normal" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                <RadioButton GroupName="Difficulty" Content="Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                <RadioButton GroupName="Difficulty" Content="Very Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Costume" FontWeight="Bold" />
-                <RadioButton Content="Kratos" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                <RadioButton Content="Chef of War" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                <RadioButton Content="Bubbles" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                <RadioButton Content="Tycoonius" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
-                <RadioButton Content="Dairy Bastard" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=4}" />
-                <RadioButton Content="Ares Armor" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=5}" />
+                <RadioButton GroupName="Costume" Content="Kratos" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                <RadioButton GroupName="Costume" Content="Chef of War" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                <RadioButton GroupName="Costume" Content="Bubbles" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                <RadioButton GroupName="Costume" Content="Tycoonius" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                <RadioButton GroupName="Costume" Content="Dairy Bastard" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=4}" />
+                <RadioButton GroupName="Costume" Content="Ares Armor" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=5}" />
               </StackPanel>
             </StackPanel>
 

@@ -86,7 +86,8 @@ public partial class GoW2ViewModel : ObservableObject
     [ObservableProperty] private string _Tblvl = "";
     [ObservableProperty] private string _Aqlvl = "";
     [ObservableProperty] private string _Ehlvl = "";
-    [ObservableProperty] private int _selectedWeapon;
+    [ObservableProperty] private int _selectedMagic;      // byte 217 (Spells group)
+    [ObservableProperty] private int _selectedSubWeapon;  // byte 218 (Weapons group)
     [ObservableProperty] private bool _boOUnl;
     [ObservableProperty] private bool _soDUnl;
     [ObservableProperty] private bool _BhUnl;
@@ -337,7 +338,8 @@ public partial class GoW2ViewModel : ObservableObject
         Bhlvl = _save.BHLvl.ToString();
         Ehlvl = _save.EHLvl.ToString();
         BoOlvl = _save.BoOLvl.ToString();
-        SelectedWeapon = _save.SelectedWeapon;
+        SelectedMagic = _save.SelectedMagic;
+        SelectedSubWeapon = _save.SelectedSubWeapon;
         ForcedSubweapon = _save.ForcedSubweapon;
         GorgonEyes = _save.GorgonEyes.ToString();
         PhoenixFeathers = _save.PhoenixFeathers.ToString();
@@ -413,7 +415,8 @@ public partial class GoW2ViewModel : ObservableObject
         if (byte.TryParse(Bhlvl, out var bh)) _save.BHLvl = bh;
         if (byte.TryParse(Ehlvl, out var eh)) _save.EHLvl = eh;
         if (byte.TryParse(BoOlvl, out var bo)) _save.BoOLvl = bo;
-        _save.SelectedWeapon = (byte)SelectedWeapon;
+        _save.SelectedMagic = (byte)SelectedMagic;
+        _save.SelectedSubWeapon = (byte)SelectedSubWeapon;
         _save.ForcedSubweapon = ForcedSubweapon;
         if (byte.TryParse(GorgonEyes, out var ge)) _save.GorgonEyes = ge;
         if (byte.TryParse(PhoenixFeathers, out var pf)) _save.PhoenixFeathers = pf;
