@@ -12,3 +12,6 @@ Thumbs.db
 *.exe
 !Data/*.BIN
 !Data/*.txt
+
+# Local Claude Code notes
+CLAUDE.md

@@ -66,10 +66,12 @@
 │ ├── GoW2ViewModel.cs                                    │
 │ ├── GoW3ViewModel.cs                                    │
 │ ├── GoWAViewModel.cs                                    │
-│ └── InventoryItem.cs                                    │
+│ ├── InventoryItem.cs                                    │
+│ └── Num.cs             (lossless float formatting)      │
 ├─────────────────────────────────────────────────────────┤
 │ Models (pure C#, no UI dependencies)                    │
 │ ├── SaveFile.cs        (endian helpers + checksums)     │
+│ ├── SaveIO.cs          (backups + atomic writes)        │
 │ ├── GoW1Save.cs        (load / save / checksum)         │
 │ ├── GoW2Save.cs                                         │
 │ ├── GoW3Save.cs                                         │
@@ -233,7 +235,6 @@ GodOfWarCSharpSE/
     ├── GodOfWarCSharpSE.csproj
     ├── Program.cs
     ├── App.axaml / App.axaml.cs
-    ├── ViewLocator.cs
     ├── Views/
     │   ├── MainWindow.axaml(.cs)
     │   ├── GoW1View.axaml(.cs)
@@ -241,16 +242,16 @@ GodOfWarCSharpSE/
     │   ├── GoW3View.axaml(.cs)
     │   └── GoWAView.axaml(.cs)
     ├── ViewModels/
-    │   ├── ViewModelBase.cs
-    │   ├── MainViewModel.cs
     │   ├── MainWindowViewModel.cs
     │   ├── GoW1ViewModel.cs
     │   ├── GoW2ViewModel.cs
     │   ├── GoW3ViewModel.cs
     │   ├── GoWAViewModel.cs
-    │   └── InventoryItem.cs
+    │   ├── InventoryItem.cs
+    │   └── Num.cs               (lossless float text)
     ├── Models/
     │   ├── SaveFile.cs
+    │   ├── SaveIO.cs            (backups + atomic writes)
     │   ├── GoW1Save.cs
     │   ├── GoW1Checkpoints.cs
     │   ├── GoW2Save.cs
