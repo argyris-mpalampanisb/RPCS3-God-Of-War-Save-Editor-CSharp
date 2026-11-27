@@ -68,6 +68,28 @@ uint Stored(byte[] d) => (uint)(d[^4] << 24 | d[^3] << 16 | d[^2] << 8 | d[^1]);
 bool ChecksumOk(byte[] d) => SaveFile.ComputeChecksum(d.AsSpan(0, d.Length - 4)) == Stored(d);
 int FirstSlot(string dir) => Enumerable.Range(0, 10).FirstOrDefault(i => File.Exists(Path.Combine(saves, dir, $"DATA0{i}.BIN")), -1);
 
+// New Game: first click only asks; second click writes the bundled template with a valid
+// checksum and resets the slot's MASTER.BIN record (play time 0), leaving other records alone.
+void NewGameChecks(string game, string dir, int slot, Action select, Action restart, Func<string> status)
+{
+    string data = $"{dir}/DATA0{slot}.BIN", master = $"{dir}/MASTER.BIN";
+    select();
+    var before = Saved(data); var mBefore = Saved(master);
+    restart();
+    Check(before.SequenceEqual(Saved(data)) && status().Contains("again"), $"{game} New Game asks before resetting ({status()})");
+    restart();
+    var after = Saved(data); var m = Saved(master);
+    int rec = 16 * slot;
+    Check(after.Length == before.Length && ChecksumOk(after) && !after.SequenceEqual(before),
+          $"{game} New Game writes a full-size template with a valid checksum ({after.Length} bytes)");
+    Check(m.AsSpan(rec + 8, 4).ToArray().All(b => b == 0) && m[rec + 0xD] == 1,
+          $"{game} New Game resets play time / progress in MASTER.BIN record {slot}");
+    bool othersSame = Enumerable.Range(0, m.Length).All(i => (i >= rec && i < rec + 16) || m[i] == mBefore[i]);
+    Check(othersSame, $"{game} New Game leaves the rest of MASTER.BIN alone");
+    var bak = Directory.GetFiles(SaveIO.LastBackupFolder, Path.GetFileName(data));
+    Check(bak.Length == 1 && File.ReadAllBytes(bak[0]).SequenceEqual(before), $"{game} New Game backed up the old slot first");
+}
+
 // --- checksum algorithm vs. files written by the game ---
 foreach (var d in new[] { gow1, gow2 }.OfType<string>())
     foreach (var f in Directory.GetFiles(Path.Combine(orig, d), "DATA0*.BIN").Order())
@@ -94,9 +116,8 @@ else
     g1.Health = "123.5"; g1.SaveCommand.Execute(null);
     Check(ChecksumOk(Saved(data)), $"GoW1 edited slot has a valid checksum ({Diff(data)})");
 
-    var before = Saved(data);
-    g1.RestartCommand.Execute(null); g1.RestartCommand.Execute(null);
-    Check(before.SequenceEqual(Saved(data)), "GoW1 New Game with placeholder template refused, slot untouched");
+    NewGameChecks("GoW1", gow1, slot, () => g1.SelectSlotCommand.Execute(slot.ToString()),
+                  () => g1.RestartCommand.Execute(null), () => g1.StatusText);
 }
 
 // --- GoW2 ---
@@ -117,6 +138,9 @@ else
     g2.SelectedMagic = 6; g2.SelectedSubWeapon = 14; g2.SaveCommand.Execute(null);
     var s = Saved(data);
     Check(s[217] == 6 && s[218] == 14 && ChecksumOk(s), $"GoW2 Atlas Quake + Spear of Destiny -> 217=6, 218=14 ({Diff(data)})");
+
+    NewGameChecks("GoW2", gow2, slot, () => g2.SelectSlotCommand.Execute(slot.ToString()),
+                  () => g2.RestartCommand.Execute(null), () => g2.StatusText);
 
     if (File.Exists(Path.Combine(saves, gow2, "DATA09.BIN")))
     {
