@@ -11,9 +11,12 @@ namespace GodOfWarCSharpSE.Models;
 /// </summary>
 public static class SaveIO
 {
-    public static string BackupRoot { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "GodOfWarCSharpSE", "backups");
+    /// <summary>Backup location; the GOWSE_BACKUP_DIR environment variable overrides it (used by tests).</summary>
+    public static string BackupRoot { get; } =
+        Environment.GetEnvironmentVariable("GOWSE_BACKUP_DIR") is { Length: > 0 } custom
+            ? custom
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                           "GodOfWarCSharpSE", "backups");
 
     /// <summary>Folder that received the most recent backup (empty if none yet).</summary>
     public static string LastBackupFolder { get; private set; } = "";

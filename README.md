@@ -226,11 +226,33 @@ For a single-file build, add `-p:PublishSingleFile=true`.
 
 ---
 
+## 🧪 Testing
+
+`tests/RoundTrip` is a regression test that drives the real editor view models against
+**copies** of your RPCS3 saves:
+
+```bash
+dotnet run --project tests/RoundTrip -- ~/.config/rpcs3/dev_hdd0/home/00000001/savedata
+# add --keep to keep the temporary work folder for inspection
+```
+
+- The savedata folder is only read. Recognised save folders are copied to a temp folder, and
+  all edits happen there. The test then checks that the source files are unchanged.
+- Main check: **open + save without edits must give byte-identical files** for every game.
+  It also checks the slot checksums against game-written files, edits, the MASTER.BIN
+  records, refused operations, the radio-button converter and backups.
+- Recognised folders: names containing `GOW1`/`GOW2` with `MASTER.BIN`, GoW3 `BCES00510`/`BCUS98111`,
+  Ascension `BCES01741`/`BCUS98232`. Games that aren't found are skipped.
+- Backups made during the test go to the temp folder (`GOWSE_BACKUP_DIR`), not your real backup folder.
+
+---
+
 ## 📂 Project Structure
 
 ```
 GodOfWarCSharpSE/
 ├── GodOfWarCSharpSE.slnx
+├── tests/RoundTrip/       (regression test on copies of real saves)
 └── GodOfWarCSharpSE/
     ├── GodOfWarCSharpSE.csproj
     ├── Program.cs
