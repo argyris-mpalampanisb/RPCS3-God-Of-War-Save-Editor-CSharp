@@ -37,12 +37,14 @@
 - **RPCS3-focused**: works directly on unencrypted save files (no PS3 crypto)
 - **Big-endian aware**: correctly handles PS3 byte ordering via `System.Buffers.Binary.BinaryPrimitives`
 - **Dynamic offset discovery**: Ascension uses byte-pattern search (`kptr` / `kptr2`) for variable-offset saves
-- **Checksum handling**: GoW1/GoW2 save checksums are recomputed and written on save
+- **Checksum handling**: GoW1/GoW2 save checksums are recomputed and written on save (verified against game-written saves)
+- **Automatic backups**: every file is copied to `~/.local/share/GodOfWarCSharpSE/backups/<save folder>/<timestamp>/` before it is overwritten, and writes go through a temp file so a crash never leaves a half-written save
+- **Lossless round-trip**: opening and saving without edits writes back byte-identical files
 - **Movie skip**: mark all cinematics as "seen" with one click (GoW1 / GoW2)
 - **Checkpoint warping**: predefined WAD/camera/position presets for GoW1 (90+ locations across 19 categories)
 - **Inventory editor**: full item checklist for Ascension, kept in sync with the weapon / sub-weapon / costume controls
 - **Smart slot finding**: if a slot file isn't next to `MASTER.BIN`, neighbouring save folders of the same game are searched; Ascension jumps to the first valid `DAT-n` if `DAT-1` is empty
-- **Status line**: GoW1, GoW2 and Ascension report what was loaded or saved, and why a load failed
+- **Status line**: every editor reports what was loaded or saved, and why a load or save failed (I/O errors no longer crash the app)
 - **MVVM architecture**: clean model / view-model / view separation with CommunityToolkit.Mvvm
 
 ---
@@ -100,12 +102,18 @@
 ### GoW 1 / GoW 2: `MASTER.BIN`
 
 ```
-MASTER.BIN (68+ bytes)
+MASTER.BIN (GoW1 68 bytes, GoW2 992 bytes): one 16-byte record per slot
+├── [0x00 + 16×slot] Slot index (uint32 BE)
 ├── [0x04 + 16×slot] Slot marker (GoW1 0xCAFEBAD1, GoW2 0xCAFEBAD4)
-├── [0x08 + 16×slot] Playtime (float32 BE)
-├── [0x0D + 16×slot] Active flag
+├── [0x08 + 16×slot] Playtime (GoW1 float32 BE, GoW2 int32 BE seconds)
+├── [0x0D + 16×slot] Progress (non-zero = slot in use)
 ├── [0x0E + 16×slot] Difficulty (byte)
-└── [0x43]           Global flags (beat game / VH / CotG / statues)
+├── [0x0F + 16×slot] Bonus flag (GoW2)
+├── [0x43]           GoW1 global flags (beat game / VH / CotG / statues)
+└── [0xA2 / 0xA3]    GoW2 global flags (cyclops eyes / beaten / ranks)
+
+Slot checksum (last 4 bytes of DATA0x.BIN): the rest of the file summed as
+big-endian uint32 words, mod 2^32.
 ```
 
 ### GoW 1: `DATA0x.BIN`
@@ -271,11 +279,17 @@ GodOfWarCSharpSE/
    - Ascension: the folder containing `DAT-1` … `DAT-31`
 4. **Open**: GoW1/GoW2 load `MASTER.BIN` first; pick **Slot 1–4** (GoW2: **1–10**) to edit a save slot. Ascension loads slot 1, or the first valid slot if slot 1 is empty.
 5. **Edit**: change values, toggle checkboxes, select checkpoints.
-6. **Save**: writes back to disk, recomputing checksums where the game needs them.
+6. **Save**: writes back to disk, recomputing checksums where the game needs them. The previous files are backed up first, and the status line shows where.
 
-In GoW1, GoW2 and Ascension, the status line at the bottom of the editor tells you what was loaded or saved, and why something failed.
+The status line at the bottom of the editor tells you what was loaded or saved, and why something failed.
 
-> ⚠️ **Always back up your saves before editing.** Incorrect values can corrupt your file.
+> ⚠️ The editor backs up every file it overwrites to
+> `~/.local/share/GodOfWarCSharpSE/backups/` (Windows: `%LOCALAPPDATA%\GodOfWarCSharpSE\backups\`).
+> To undo an edit, copy the files from the matching timestamp folder back into the save folder.
+> Backups are kept outside the RPCS3 save folder on purpose, since extra files there can confuse the game.
+>
+> **Start New Game** is disabled for now: the bundled blank-save templates are placeholders, not
+> real slot files. Ascension saves hold at most 32 inventory items; saving more is refused.
 >
 > Saves copied from a real PS3 are encrypted (they come with a `PARAM.PFD`). Decrypt them first,
 > e.g. with Apollo Save Tool, before opening them here.
@@ -292,6 +306,7 @@ _Coming soon._
 
 | Version | Date | Changes |
 |:--------|:-----|:--------|
+| 1.0.2 | 2026-11-28 | **Fixed GoW1/GoW2 slot checksum** (every edited slot used to get a wrong one) · MASTER.BIN difficulty/progress/bonus written at the right offsets (used to overwrite the next slot's index, and GoW2 slot 10 overwrote the global flags) · Start New Game no longer overwrites slots with the 1 KB zero-filled placeholder template; asks twice when a valid template exists · Automatic backups + atomic writes · Values are no longer rounded on save (positions, health, …) · Untouched GoW2 second-weapon / costume bytes and Ascension stance bytes preserved · GoW1 Athena's Blades no longer resets the Blade of Chaos level · GoW3: no crash on Save before Open, status line, file validation · Ascension: 32-item inventory limit enforced, items keep their own records, unknown item IDs no longer crash, saves always go back to the loaded file · I/O errors shown instead of crashing |
 | 1.0.1 | 2026-11-17 | App now exits when the launcher is closed (editors no longer leave a hidden window running) · GoW1/GoW2 slot buttons and editor tabs fixed (only the Master page was reachable) · Ascension editor wired up, ported from ReactiveUI to CommunityToolkit.Mvvm (fixes crash on open) · Ascension load/save aligned with the original editor: empty `DAT-1` no longer blocks other slots, correct flag values written, Amulet values saved, sub-weapon / unlock / element-selection inventory sync fixed, culture-safe number parsing · Status line with load/save errors in GoW1, GoW2 and Ascension · Slot files are also searched in neighbouring save folders · Smaller font in all editors for readability · Removed incompatible `Avalonia.ReactiveUI` package |
 | 1.0.0 | 2026-11-16 | Initial release: full port of GoWSaveEdit to .NET 11 / Avalonia |
 
