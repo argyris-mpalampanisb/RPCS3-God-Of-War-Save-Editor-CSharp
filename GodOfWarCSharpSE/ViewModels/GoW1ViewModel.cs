@@ -122,9 +122,9 @@ public partial class GoW1ViewModel : ObservableObject
         Wad1 = cp.Wad1; Wad1Active = cp.Wad1Active;
         Wad2 = cp.Wad2; Wad2Active = cp.Wad2Active;
         Camera = cp.CurrCam; CamWad = cp.CamWad;
-        XPos = cp.XPos.ToString("0.##");
-        YPos = cp.YPos.ToString("0.##");
-        ZPos = cp.ZPos.ToString("0.##");
+        XPos = Num.F(cp.XPos);
+        YPos = Num.F(cp.YPos);
+        ZPos = Num.F(cp.ZPos);
         Swimming = (cp.Stance & 0x200) != 0;
         WorldIdle = cp.WorldIdle;
     }
@@ -165,18 +165,18 @@ public partial class GoW1ViewModel : ObservableObject
     private void Open()
     {
         if (!Directory.Exists(Folder)) { StatusText = $"Folder not found: {Folder}"; return; }
-        if (_save.Load(Folder, -1))
+        Guarded("open MASTER.BIN", () =>
         {
-            IsLoaded = true;
-            IsMaster = true;
-            SelectedSlot = -1;
-            LoadMasterValues();
-            StatusText = "Loaded MASTER.BIN. Pick a slot above to edit it.";
-        }
-        else
-        {
-            StatusText = _save.LastError;
-        }
+            if (_save.Load(Folder, -1))
+            {
+                IsLoaded = true;
+                IsMaster = true;
+                SelectedSlot = -1;
+                LoadMasterValues();
+                StatusText = "Loaded MASTER.BIN. Pick a slot above to edit it.";
+            }
+            else StatusText = _save.LastError;
+        });
     }
 
     // CommandParameter="0" in XAML arrives as a string, not an int. With an
@@ -185,71 +185,112 @@ public partial class GoW1ViewModel : ObservableObject
     private void SelectSlot(object? parameter)
     {
         if (!int.TryParse(parameter?.ToString(), out int slot)) return;
-        if (_save.Load(Folder, slot))
+        _confirmNewGame = false;
+        Guarded($"load slot {slot + 1}", () =>
         {
-            IsLoaded = true;
-            IsMaster = false;
-            SelectedSlot = slot;
-            LoadSlotValues();
-            StatusText = $"Loaded slot {slot + 1} ({_save.DataPath})";
-        }
-        else
-        {
-            StatusText = _save.LastError;
-        }
+            if (_save.Load(Folder, slot))
+            {
+                IsLoaded = true;
+                IsMaster = false;
+                SelectedSlot = slot;
+                LoadSlotValues();
+                StatusText = $"Loaded slot {slot + 1} ({_save.DataPath})";
+            }
+            else StatusText = _save.LastError;
+        });
     }
 
     [RelayCommand]
     private void SelectMaster()
     {
-        if (_save.Load(Folder, -1))
+        _confirmNewGame = false;
+        Guarded("open MASTER.BIN", () =>
         {
-            IsLoaded = true;
-            IsMaster = true;
-            SelectedSlot = -1;
-            LoadMasterValues();
-        }
+            if (_save.Load(Folder, -1))
+            {
+                IsLoaded = true; IsMaster = true; SelectedSlot = -1;
+                LoadMasterValues();
+                StatusText = "Loaded MASTER.BIN.";
+            }
+            else StatusText = _save.LastError;
+        });
     }
 
     [RelayCommand]
     private void Save()
     {
         if (!IsLoaded) { StatusText = "Open a save first."; return; }
+        _confirmNewGame = false;
 
-        if (_save.IsMaster) WriteMasterValues();
-        else WriteSlotValues();
-
-        if (_save.Save())
+        Guarded($"save {_save.Filename}", () =>
         {
-            Checksum = _save.Checksum;
-            StatusText = $"Saved {_save.Filename}.";
-        }
+            if (_save.IsMaster) WriteMasterValues();
+            else WriteSlotValues();
+
+            if (_save.Save())
+            {
+                Checksum = _save.Checksum;
+                StatusText = $"Saved {_save.Filename}. Backup of the previous files: {SaveIO.LastBackupFolder}";
+            }
+        });
     }
+
+    // Two clicks: the first only asks, the second (on the same slot) resets it.
+    private bool _confirmNewGame;
 
     [RelayCommand]
     private void Restart()
     {
         if (!IsSlotLoaded) { StatusText = "Select a slot first."; return; }
+
         var asm = Assembly.GetExecutingAssembly();
         using var ms = asm.GetManifestResourceStream("GodOfWarCSharpSE.Data.G1BlankSave.BIN");
         byte[] blank = [];
-        if (ms is not null)
+        if (ms is not null) { var buf = new byte[(int)ms.Length]; ms.ReadExactly(buf); blank = buf; }
+
+        if (_save.TemplateProblem(blank) is { } problem)
         {
-            var buf = new byte[(int)ms.Length];
-            ms.ReadExactly(buf);
-            blank = buf;
+            _confirmNewGame = false;
+            StatusText = problem;
+            return;
         }
-        _save.NewGame(blank);
-        LoadSlotValues();
+
+        if (!_confirmNewGame)
+        {
+            _confirmNewGame = true;
+            StatusText = $"Press \"Start New Game\" again to reset slot {SelectedSlot + 1}. " +
+                         "The current files are backed up first.";
+            return;
+        }
+        _confirmNewGame = false;
+
+        Guarded($"reset slot {SelectedSlot + 1}", () =>
+        {
+            if (_save.NewGame(blank))
+            {
+                LoadSlotValues();
+                StatusText = $"Slot {SelectedSlot + 1} reset. Backup: {SaveIO.LastBackupFolder}";
+            }
+            else StatusText = _save.LastError;
+        });
     }
 
     [RelayCommand]
     private void MakeMoviesSkippable()
     {
-        if (!_save.IsMaster)
+        if (!IsSlotLoaded) { StatusText = "Select a slot first."; return; }
+        _save.MakeMoviesSkippable(_movieNames);
+        MoviesSeen = _save.MoviesSeen.ToString();
+        StatusText = $"Marked {_save.MoviesSeen} movies as seen. Press Save to write the slot.";
+    }
+
+    /// <summary>Runs a file operation and reports I/O errors instead of crashing the app.</summary>
+    private void Guarded(string what, Action action)
+    {
+        try { action(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _save.MakeMoviesSkippable(_movieNames);
-            MoviesSeen = _save.MoviesSeen.ToString();
+            StatusText = $"Could not {what}: {ex.Message}";
         }
     }
 
@@ -266,15 +307,15 @@ public partial class GoW1ViewModel : ObservableObject
     {
         Wad1 = _save.Wad1; Wad1Active = _save.Wad1Active;
         Wad2 = _save.Wad2; Wad2Active = _save.Wad2Active;
-        XPos = _save.XPos.ToString("0.##");
-        YPos = _save.YPos.ToString("0.##");
-        ZPos = _save.ZPos.ToString("0.##");
+        XPos = Num.F(_save.XPos);
+        YPos = Num.F(_save.YPos);
+        ZPos = Num.F(_save.ZPos);
         Swimming = _save.Swimming;
-        SecondsPlayed = _save.SecondsPlayed.ToString("0.##");
-        Health = _save.Health.ToString("0.##");
-        Magic = _save.Magic.ToString("0.##");
-        Rage = _save.Rage.ToString("0.##");
-        MagicRegen = _save.MagicRegen.ToString("0.##");
+        SecondsPlayed = Num.F(_save.SecondsPlayed);
+        Health = Num.F(_save.Health);
+        Magic = Num.F(_save.Magic);
+        Rage = Num.F(_save.Rage);
+        MagicRegen = Num.F(_save.MagicRegen);
         RedOrbs = _save.RedOrbs.ToString();
         HealthExt = _save.HealthExt.ToString();
         MagicExt = _save.MagicExt.ToString();
@@ -326,15 +367,15 @@ public partial class GoW1ViewModel : ObservableObject
     {
         _save.Wad1 = Wad1; _save.Wad1Active = Wad1Active;
         _save.Wad2 = Wad2; _save.Wad2Active = Wad2Active;
-        if (float.TryParse(XPos, out var x)) _save.XPos = x;
-        if (float.TryParse(YPos, out var y)) _save.YPos = y;
-        if (float.TryParse(ZPos, out var z)) _save.ZPos = z;
+        if (Num.TryF(XPos, out var x)) _save.XPos = x;
+        if (Num.TryF(YPos, out var y)) _save.YPos = y;
+        if (Num.TryF(ZPos, out var z)) _save.ZPos = z;
         _save.Swimming = Swimming;
-        if (float.TryParse(SecondsPlayed, out var sp)) _save.SecondsPlayed = sp;
-        if (float.TryParse(Health, out var h)) _save.Health = h;
-        if (float.TryParse(Magic, out var m)) _save.Magic = m;
-        if (float.TryParse(Rage, out var r)) _save.Rage = r;
-        if (float.TryParse(MagicRegen, out var mr)) _save.MagicRegen = mr;
+        if (Num.TryF(SecondsPlayed, out var sp)) _save.SecondsPlayed = sp;
+        if (Num.TryF(Health, out var h)) _save.Health = h;
+        if (Num.TryF(Magic, out var m)) _save.Magic = m;
+        if (Num.TryF(Rage, out var r)) _save.Rage = r;
+        if (Num.TryF(MagicRegen, out var mr)) _save.MagicRegen = mr;
         if (ushort.TryParse(RedOrbs, out var ro)) _save.RedOrbs = ro;
         if (byte.TryParse(HealthExt, out var he)) _save.HealthExt = he;
         if (byte.TryParse(MagicExt, out var me)) _save.MagicExt = me;
@@ -377,10 +418,13 @@ public partial class GoW1ViewModel : ObservableObject
     partial void OnZfSelectedChanged(bool value) { if (value) { PrSelected = false; MgSelected = false; AohSelected = false; } }
 
     // --- BoC / Athena's Blades interlock ---
+    // Athena's Blades is BoC level 6. Unticking only drops the level when it is
+    // still 6. Otherwise loading a slot (or editing the level box) after a
+    // level-6 slot reset the real level to 1.
     partial void OnAthenasBladesChanged(bool value)
     {
         if (value) BocLevel = "6";
-        else BocLevel = "1";
+        else if (BocLevel == "6") BocLevel = "1";
     }
     partial void OnBocLevelChanged(string value)
     {

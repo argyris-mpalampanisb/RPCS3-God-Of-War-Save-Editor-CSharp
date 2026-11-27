@@ -18,6 +18,9 @@
       <Button Content="Save" Command="{Binding SaveCommand}" />
     </StackPanel>
 
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusText}" Margin="0,6,0,0"
+               TextWrapping="Wrap" Opacity="0.8" />
+
     <TabControl IsVisible="{Binding IsLoaded}">
 
       <!-- UserData Tab -->

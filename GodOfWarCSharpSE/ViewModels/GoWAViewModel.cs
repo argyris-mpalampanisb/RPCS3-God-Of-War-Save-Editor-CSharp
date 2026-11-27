@@ -298,14 +298,9 @@ public class GoWAViewModel : ObservableObject
     // --- Channel selection ---
     private void SelectChannel(int channel)
     {
-        if (IsModified)
-        {
-            // In production, show a confirmation dialog here
-            // For now, proceed
-        }
         _save.FolderPath = Folder;
         _save.Channel = channel;
-        string? err = _save.Load();
+        string? err = SafeLoad();
         if (err == null) SelectedChannel = channel;
         else _save.Channel = SelectedChannel;   // stay on the slot that is actually loaded
         if (err == null)
@@ -335,16 +330,16 @@ public class GoWAViewModel : ObservableObject
 
     private void PopulateCore()
     {
-        Health      = _save.Health.ToString("F4", Culture);
-        HealthRegen = _save.HealthRegen.ToString("F4", Culture);
-        Magic       = _save.Magic.ToString("F4", Culture);
-        MagicRegen  = _save.MagicRegen.ToString("F4", Culture);
-        Rage        = _save.Rage.ToString("F4", Culture);
-        RageRegen   = _save.RageRegen.ToString("F4", Culture);
+        Health      = _save.Health.ToString(Culture);
+        HealthRegen = _save.HealthRegen.ToString(Culture);
+        Magic       = _save.Magic.ToString(Culture);
+        MagicRegen  = _save.MagicRegen.ToString(Culture);
+        Rage        = _save.Rage.ToString(Culture);
+        RageRegen   = _save.RageRegen.ToString(Culture);
         RedOrbs     = _save.RedOrbs.ToString("n0", Culture);
-        XPos        = _save.XPos.ToString("F5", Culture);
-        YPos        = _save.YPos.ToString("F5", Culture);
-        ZPos        = _save.ZPos.ToString("F5", Culture);
+        XPos        = _save.XPos.ToString(Culture);
+        YPos        = _save.YPos.ToString(Culture);
+        ZPos        = _save.ZPos.ToString(Culture);
         Swimming    = _save.Swimming;
         Frozen      = _save.Frozen;
         GorgonEyes  = _save.GorgonEyes.ToString();
@@ -570,7 +565,7 @@ public class GoWAViewModel : ObservableObject
         ShowOpen = false;
 
         _save.Channel = SelectedChannel;
-        string? firstError = _save.Load();
+        string? firstError = SafeLoad();
         if (firstError == null)
         {
             PopulateFromSave();
@@ -584,7 +579,7 @@ public class GoWAViewModel : ObservableObject
         {
             if (ch == SelectedChannel) continue;
             _save.Channel = ch;
-            if (_save.Load() == null)
+            if (SafeLoad() == null)
             {
                 SelectedChannel = ch;
                 PopulateFromSave();
@@ -599,17 +594,32 @@ public class GoWAViewModel : ObservableObject
         StatusText = firstError + "\nNo valid DAT-1 … DAT-31 file was found in this folder.";
     }
 
+    /// <summary>_save.Load() that reports I/O errors instead of crashing the app.</summary>
+    private string? SafeLoad()
+    {
+        try { return _save.Load(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"Slot {_save.Channel}: could not read {_save.FileName}: {ex.Message}";
+        }
+    }
+
     private void Save()
     {
         if (!IsLoaded) { StatusText = "Open a valid slot first."; return; }
         PushToSave();
-        _save.FolderPath = Folder;
-        _save.Channel = SelectedChannel;
-        string? err = _save.Save();
+        // Always write back to the folder/slot the data was loaded from, even if the
+        // folder box was edited afterwards
+        string? err;
+        try { err = _save.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            err = $"Could not save slot {SelectedChannel}: {ex.Message}";
+        }
         if (err == null)
         {
             IsModified = false;
-            StatusText = $"Saved slot {SelectedChannel}.";
+            StatusText = $"Saved slot {SelectedChannel}. Backup of the previous file: {SaveIO.LastBackupFolder}";
         }
         else
         {
