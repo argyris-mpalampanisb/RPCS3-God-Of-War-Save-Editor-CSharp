@@ -17,6 +17,7 @@ public partial class GoW3ViewModel : ObservableObject
     [ObservableProperty] private string _folder = "";
     [ObservableProperty] private bool _isLoaded;
     [ObservableProperty] private bool _isUserData;
+    [ObservableProperty] private string _statusText = "";
 
     // --- UserData ---
     [ObservableProperty] private bool _ch5;
@@ -112,22 +113,43 @@ public partial class GoW3ViewModel : ObservableObject
     [RelayCommand]
     private void Open()
     {
-        if (!Directory.Exists(Folder)) return;
-        if (_save.Load(Folder))
+        if (!Directory.Exists(Folder)) { StatusText = $"Folder not found: {Folder}"; return; }
+        Guarded("open SAVEDATA", () =>
         {
-            IsLoaded = true;
-            IsUserData = _save.IsUserData;
-            if (IsUserData) LoadUserDataValues();
-            else LoadSaveDataValues();
-        }
+            if (_save.Load(Folder))
+            {
+                IsLoaded = true;
+                IsUserData = _save.IsUserData;
+                if (IsUserData) LoadUserDataValues();
+                else LoadSaveDataValues();
+                StatusText = $"Loaded {(IsUserData ? "USERDATA" : "save")} from {Folder}";
+            }
+            else StatusText = _save.LastError;
+        });
     }
 
     [RelayCommand]
     private void Save()
     {
-        if (IsUserData) WriteUserDataValues();
-        else WriteSaveDataValues();
-        _save.Save();
+        // Without a loaded file there is nothing to write into (this used to crash)
+        if (!IsLoaded || !_save.IsLoaded) { StatusText = "Open a save first."; return; }
+        Guarded("save", () =>
+        {
+            if (IsUserData) WriteUserDataValues();
+            else WriteSaveDataValues();
+            _save.Save();
+            StatusText = $"Saved. Backup of the previous files: {SaveIO.LastBackupFolder}";
+        });
+    }
+
+    /// <summary>Runs a file operation and reports I/O errors instead of crashing the app.</summary>
+    private void Guarded(string what, Action action)
+    {
+        try { action(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusText = $"Could not {what}: {ex.Message}";
+        }
     }
 
     // --- Load ---
@@ -157,13 +179,13 @@ public partial class GoW3ViewModel : ObservableObject
     {
         SaveDesc = _save.SaveDesc;
         SaveArea = _save.SaveArea;
-        XPos = _save.XPos.ToString("0.##");
-        YPos = _save.YPos.ToString("0.##");
-        ZPos = _save.ZPos.ToString("0.##");
-        CurrHealth = _save.CurrHealth.ToString("0.##");
-        CurrMagic = _save.CurrMagic.ToString("0.##");
-        CurrItem = _save.CurrItem.ToString("0.##");
-        RedOrbs = _save.RedOrbs.ToString("0.##");
+        XPos = Num.F(_save.XPos);
+        YPos = Num.F(_save.YPos);
+        ZPos = Num.F(_save.ZPos);
+        CurrHealth = Num.F(_save.CurrHealth);
+        CurrMagic = Num.F(_save.CurrMagic);
+        CurrItem = Num.F(_save.CurrItem);
+        RedOrbs = Num.F(_save.RedOrbs);
         HealthExt = _save.HealthExt.ToString();
         MagicExt = _save.MagicExt.ToString();
         ItemExt = _save.ItemExt.ToString();
@@ -231,13 +253,13 @@ public partial class GoW3ViewModel : ObservableObject
     {
         _save.SaveDesc = SaveDesc;
         _save.SaveArea = SaveArea;
-        if (float.TryParse(XPos, out var x)) _save.XPos = x;
-        if (float.TryParse(YPos, out var y)) _save.YPos = y;
-        if (float.TryParse(ZPos, out var z)) _save.ZPos = z;
-        if (float.TryParse(CurrHealth, out var h)) _save.CurrHealth = h;
-        if (float.TryParse(CurrMagic, out var m)) _save.CurrMagic = m;
-        if (float.TryParse(CurrItem, out var i)) _save.CurrItem = i;
-        if (float.TryParse(RedOrbs, out var r)) _save.RedOrbs = r;
+        if (Num.TryF(XPos, out var x)) _save.XPos = x;
+        if (Num.TryF(YPos, out var y)) _save.YPos = y;
+        if (Num.TryF(ZPos, out var z)) _save.ZPos = z;
+        if (Num.TryF(CurrHealth, out var h)) _save.CurrHealth = h;
+        if (Num.TryF(CurrMagic, out var m)) _save.CurrMagic = m;
+        if (Num.TryF(CurrItem, out var i)) _save.CurrItem = i;
+        if (Num.TryF(RedOrbs, out var r)) _save.RedOrbs = r;
         if (byte.TryParse(HealthExt, out var he)) _save.HealthExt = he;
         if (byte.TryParse(MagicExt, out var me)) _save.MagicExt = me;
         if (byte.TryParse(ItemExt, out var ie)) _save.ItemExt = ie;
