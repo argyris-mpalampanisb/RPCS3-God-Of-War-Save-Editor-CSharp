@@ -22,7 +22,9 @@ public class GoW2Save
     public bool TitanRankMaster { get => (_master[0xA3] & 128) == 128; set { _master[0xA3] = (byte)((_master[0xA3] & ~128) | (value ? 128 : 0)); Modified = true; } }
 
     // --- Slot data ---
-    public byte Costume { get => _data[7]; set { _data[7] = value; _data[230] = value; Modified = true; } }
+    // Byte 230 is a second costume byte that the game doesn't always keep equal to
+    // byte 7, so it is only touched when the costume is actually changed.
+    public byte Costume { get => _data[7]; set { if (value == _data[7]) return; _data[7] = value; _data[230] = value; Modified = true; } }
 
     public string Wad1 { get => SaveFile.ReadAscii(_data, 8, 16); set { SaveFile.WriteAscii(_data, 8, value, 16); Modified = true; } }
     public bool Wad1Active { get => _data[28] != 0; set { _data[28] = (byte)(value ? 1 : 0); Modified = true; } }
@@ -33,7 +35,8 @@ public class GoW2Save
     public float Height { get => SaveFile.ReadSingle(_data, 0x7A, true); set { SaveFile.WriteSingle(_data, 0x7A, value, true); Modified = true; } }
     public float YPos { get => SaveFile.ReadSingle(_data, 0x7E, true); set { SaveFile.WriteSingle(_data, 0x7E, value, true); Modified = true; } }
 
-    public bool Swimming { get => _data[144] > 0 && _data[144] < 4; set { _data[144] = (byte)(value ? 2 : 0); Modified = true; } }
+    // Only rewritten when toggled: the game uses several "swimming" values (1-3)
+    public bool Swimming { get => _data[144] > 0 && _data[144] < 4; set { if (value == Swimming) return; _data[144] = (byte)(value ? 2 : 0); Modified = true; } }
 
     // Unlocks
     public bool BoOUnl { get => (_data[155] & 1) != 0; set { _data[155] = (byte)((_data[155] & ~1) | (value ? 1 : 0)); Modified = true; } }
@@ -85,7 +88,10 @@ public class GoW2Save
     public byte EHLvl { get => (byte)(_data[215] + 1); set { _data[215] = (byte)(value - 1); Modified = true; } }
     public byte BoOLvl { get => (byte)(_data[216] + 1); set { _data[216] = (byte)(value - 1); Modified = true; } }
 
-    // Selected weapon: 1=PR, 2=CR, 3=TB, 6=AQ, 16=EH, 14=SoD, 15=BH, 17=BoO
+    // Selected weapon: 1=PR, 2=CR, 3=TB, 6=AQ, 16=EH, 14=SoD, 15=BH, 17=BoO.
+    // The game keeps BOTH bytes filled: 217 = main weapon, 218 = second weapon
+    // (real saves have e.g. 217=1, 218=17). Setting one group leaves the other alone;
+    // the old setter cleared both and lost the second weapon on every save.
     public byte SelectedWeapon
     {
         get
@@ -96,10 +102,9 @@ public class GoW2Save
         }
         set
         {
-            _data[217] = 0;
-            _data[218] = 0;
-            if (value is 1 or 2 or 3 or 6 or 16) _data[217] = value;
-            else if (value is 14 or 15 or 17) _data[218] = value;
+            if (value is 1 or 2 or 3 or 6 or 16) { if (_data[217] == value) return; _data[217] = value; }
+            else if (value is 14 or 15 or 17) { if (_data[218] == value) return; _data[218] = value; }
+            else return;
             Modified = true;
         }
     }
@@ -136,6 +141,10 @@ public class GoW2Save
     /// <summary>Human-readable reason the last Load failed.</summary>
     public string LastError { get; private set; } = "";
 
+    // Smallest files that hold every offset this editor touches (real files are larger)
+    private const int MinSlotSize = 0x8A0;
+    private const int MinMasterSize = 0xA4;
+
     public bool Load(string folder, int slot = -1)
     {
         LastError = "";
@@ -146,9 +155,16 @@ public class GoW2Save
             return false;
         }
 
+        byte[] master = File.ReadAllBytes(masterPath);
+        if (master.Length < MinMasterSize)
+        {
+            LastError = $"MASTER.BIN is only {master.Length} bytes (expected at least {MinMasterSize}). Is this the right game?";
+            return false;
+        }
+
         if (slot == -1)
         {
-            _master = File.ReadAllBytes(masterPath);
+            _master = master;
             SaveFolder = folder;
             SlotNum = -1;
             Filename = "MASTER.BIN";
@@ -167,8 +183,16 @@ public class GoW2Save
             return false;   // keep the previously loaded data intact
         }
 
-        _master = File.ReadAllBytes(masterPath);
-        _data = File.ReadAllBytes(dataPath);
+        byte[] data = File.ReadAllBytes(dataPath);
+        if (data.Length < MinSlotSize)
+        {
+            LastError = $"{fileName} is only {data.Length} bytes (expected at least {MinSlotSize}). " +
+                        "It is truncated or not a slot file for this game.";
+            return false;
+        }
+
+        _master = master;
+        _data = data;
         SaveFolder = folder;
         SlotNum = slot;
         Filename = fileName;
@@ -210,46 +234,64 @@ public class GoW2Save
     {
         if (IsMaster)
         {
-            File.WriteAllBytes(Path.Combine(SaveFolder, "MASTER.BIN"), _data);
+            SaveIO.Write(Path.Combine(SaveFolder, "MASTER.BIN"), _data);
             Modified = false;
             return true;
         }
 
         uint csum = SaveFile.ComputeChecksum(_data[..^4]);
         SaveFile.WriteUInt32(_data, _data.Length - 4, csum, true);
-        File.WriteAllBytes(DataPath, _data);
+        SaveIO.Write(DataPath, _data);
 
-        int slotOffset = 4 + 16 * SlotNum;
-        _master[slotOffset + 0] = 0xCA;
-        _master[slotOffset + 1] = 0xFE;
-        _master[slotOffset + 2] = 0xBA;
-        _master[slotOffset + 3] = 0xD4;
+        // Update this slot's 16-byte record in MASTER.BIN. Layout (checked against
+        // files written by the game): +0 slot index, +4 magic CAFEBAD4,
+        // +8 play time, +0xD progress (non-zero = slot in use), +0xE difficulty, +0xF bonus.
+        int rec = 16 * SlotNum;
+        SaveFile.WriteUInt32(_master, rec + 4, 0xCAFEBAD4, true);
+        Array.Copy(_data, 0x83E, _master, rec + 8, 4);
+        if (_master[rec + 0xD] == 0) _master[rec + 0xD] = 1;
+        _master[rec + 0xE] = _data[2115];   // difficulty
+        _master[rec + 0xF] = _data[2124];   // bonus content
 
-        Array.Copy(_data, 0x83E, _master, slotOffset + 4, 4);
-        if (_master[slotOffset + 0xD] == 0) _master[slotOffset + 0xD] = 1;
-        _master[slotOffset + 0xE] = _data[2115];
-        _master[slotOffset + 0xF] = _data[2124];
-
-        File.WriteAllBytes(Path.Combine(SaveFolder, "MASTER.BIN"), _master);
+        SaveIO.Write(Path.Combine(SaveFolder, "MASTER.BIN"), _master);
         Modified = false;
         return true;
     }
 
     // --- New Game ---
+    /// <summary>Why <paramref name="blankSave"/> can't be used for New Game, or null if it can.</summary>
+    public string? TemplateProblem(byte[] blankSave)
+    {
+        if (IsMaster) return "Select a slot first.";
+        if (blankSave.Length != _data.Length || !blankSave.AsSpan().ContainsAnyExcept((byte)0))
+            return "New Game is unavailable: the bundled blank-save template is not a valid " +
+                   $"slot file ({blankSave.Length} bytes, this slot is {_data.Length} bytes). " +
+                   "Nothing was changed.";
+        return null;
+    }
+
     public bool NewGame(byte[] blankSave)
     {
-        if (IsMaster) return false;
-        SaveFile.WriteUInt32(blankSave, blankSave.Length - 4, 0, true);
-        File.WriteAllBytes(DataPath, blankSave);
+        LastError = "";
+        if (IsMaster) { LastError = "Select a slot first."; return false; }
 
-        int slotOffset = 4 + 16 * SlotNum;
-        SaveFile.WriteUInt32(_master, slotOffset, 0xCAFEBAD4, true);
-        _master[slotOffset + 4] = 0;
-        _master[slotOffset + 5] = 0;
-        _master[slotOffset + 6] = 0;
-        _master[slotOffset + 7] = 0;
-        _master[slotOffset + 0xD] = 1;
-        File.WriteAllBytes(Path.Combine(SaveFolder, "MASTER.BIN"), _master);
+        // The bundled templates must be real slot files: same size as the game's own
+        // slots and not empty. (The previous templates were 1064 zero bytes, which
+        // destroyed the slot.)
+        string? problem = TemplateProblem(blankSave);
+        if (problem is not null) { LastError = problem; return false; }
+
+        blankSave = (byte[])blankSave.Clone();
+        uint csum = SaveFile.ComputeChecksum(blankSave.AsSpan(0, blankSave.Length - 4));
+        SaveFile.WriteUInt32(blankSave, blankSave.Length - 4, csum, true);
+        SaveIO.Write(DataPath, blankSave);
+
+        // Reset this slot's MASTER.BIN record (same layout as in Save)
+        int rec = 16 * SlotNum;
+        SaveFile.WriteUInt32(_master, rec + 4, 0xCAFEBAD4, true);
+        SaveFile.WriteUInt32(_master, rec + 8, 0, true);
+        _master[rec + 0xD] = 1;
+        SaveIO.Write(Path.Combine(SaveFolder, "MASTER.BIN"), _master);
 
         return Load(SaveFolder, SlotNum);
     }
