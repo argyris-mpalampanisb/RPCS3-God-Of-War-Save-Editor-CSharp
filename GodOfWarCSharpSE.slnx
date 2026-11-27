@@ -1,3 +1,6 @@
 <Solution>
   <Project Path="GodOfWarCSharpSE/GodOfWarCSharpSE.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/RoundTrip/RoundTrip.csproj" />
+  </Folder>
 </Solution>
