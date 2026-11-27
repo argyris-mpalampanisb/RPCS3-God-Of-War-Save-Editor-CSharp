@@ -86,23 +86,23 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Difficulty" FontWeight="Bold" />
-                <RadioButton Content="Easy" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                <RadioButton Content="Normal" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                <RadioButton Content="Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                <RadioButton Content="Very Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                <RadioButton GroupName="Difficulty" Content="Easy" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                <RadioButton GroupName="Difficulty" Content="Normal" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                <RadioButton GroupName="Difficulty" Content="Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                <RadioButton GroupName="Difficulty" Content="Very Hard" IsChecked="{Binding Difficulty, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Costume" FontWeight="Bold" />
-                <RadioButton Content="Kratos" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
-                <RadioButton Content="Kratos (God Armor)" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                <RadioButton Content="Kratos (Injured)" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                <RadioButton Content="Cod of War" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=10}" />
-                <RadioButton Content="Hydra Armor" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=11}" />
-                <RadioButton Content="Dark Odyssey" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=12}" />
-                <RadioButton Content="Athena" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=13}" />
-                <RadioButton Content="Hercules" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=14}" />
-                <RadioButton Content="General Kratos" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=15}" />
-                <RadioButton Content="God of War" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=16}" />
+                <RadioButton GroupName="Costume" Content="Kratos" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=0}" />
+                <RadioButton GroupName="Costume" Content="Kratos (God Armor)" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                <RadioButton GroupName="Costume" Content="Kratos (Injured)" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                <RadioButton GroupName="Costume" Content="Cod of War" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=10}" />
+                <RadioButton GroupName="Costume" Content="Hydra Armor" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=11}" />
+                <RadioButton GroupName="Costume" Content="Dark Odyssey" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=12}" />
+                <RadioButton GroupName="Costume" Content="Athena" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=13}" />
+                <RadioButton GroupName="Costume" Content="Hercules" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=14}" />
+                <RadioButton GroupName="Costume" Content="General Kratos" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=15}" />
+                <RadioButton GroupName="Costume" Content="God of War" IsChecked="{Binding Costume, Converter={StaticResource IntToRadio}, ConverterParameter=16}" />
               </StackPanel>
             </StackPanel>
 
@@ -130,9 +130,9 @@
                 <TextBlock Text="Weapons" FontWeight="Bold" />
                 <UniformGrid Columns="4" RowSpacing="4" ColumnSpacing="4">
                   <TextBlock Text=" " /><TextBlock Text="Level" /><TextBlock Text="Unlocked" /><TextBlock Text="Selected" />
-                  <TextBlock Text="Blade of Olympus" /><TextBox Text="{Binding BoOlvl}" /><CheckBox IsChecked="{Binding BoOUnl}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=17}" />
-                  <TextBlock Text="Spear of Destiny" /><TextBox Text="{Binding SoDlvl}" /><CheckBox IsChecked="{Binding SoDUnl}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=14}" />
-                  <TextBlock Text="Barbarian's Hammer" /><TextBox Text="{Binding Bhlvl}" /><CheckBox IsChecked="{Binding BhUnl}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=15}" />
+                  <TextBlock Text="Blade of Olympus" /><TextBox Text="{Binding BoOlvl}" /><CheckBox IsChecked="{Binding BoOUnl}" /><RadioButton GroupName="SelectedSubWeapon" IsChecked="{Binding SelectedSubWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=17}" />
+                  <TextBlock Text="Spear of Destiny" /><TextBox Text="{Binding SoDlvl}" /><CheckBox IsChecked="{Binding SoDUnl}" /><RadioButton GroupName="SelectedSubWeapon" IsChecked="{Binding SelectedSubWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=14}" />
+                  <TextBlock Text="Barbarian's Hammer" /><TextBox Text="{Binding Bhlvl}" /><CheckBox IsChecked="{Binding BhUnl}" /><RadioButton GroupName="SelectedSubWeapon" IsChecked="{Binding SelectedSubWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=15}" />
                   <TextBlock Text="Blades of Athena" /><TextBox Text="{Binding BoAlvl}" /><TextBlock Text="(6 = God Blades)" /><TextBlock Text=" " />
                 </UniformGrid>
               </StackPanel>
@@ -144,11 +144,11 @@
                 <TextBlock Text="Spells" FontWeight="Bold" />
                 <UniformGrid Columns="4" RowSpacing="4" ColumnSpacing="4">
                   <TextBlock Text=" " /><TextBlock Text="Level" /><TextBlock Text="Acquired" /><TextBlock Text="Selected" />
-                  <TextBlock Text="Poseidon's Rage" /><TextBox Text="{Binding Prlvl}" /><CheckBox IsChecked="{Binding PrAcq}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
-                  <TextBlock Text="Cronos' Rage" /><TextBox Text="{Binding Crlvl}" /><CheckBox IsChecked="{Binding CrAcq}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
-                  <TextBlock Text="Typhon's Bane" /><TextBox Text="{Binding Tblvl}" /><CheckBox IsChecked="{Binding TbAcq}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
-                  <TextBlock Text="Atlas Quake" /><TextBox Text="{Binding Aqlvl}" /><CheckBox IsChecked="{Binding AqAcq}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=6}" />
-                  <TextBlock Text="Head of Euryale" /><TextBox Text="{Binding Ehlvl}" /><CheckBox IsChecked="{Binding EhAcq}" /><RadioButton IsChecked="{Binding SelectedWeapon, Converter={StaticResource IntToRadio}, ConverterParameter=16}" />
+                  <TextBlock Text="Poseidon's Rage" /><TextBox Text="{Binding Prlvl}" /><CheckBox IsChecked="{Binding PrAcq}" /><RadioButton GroupName="SelectedMagic" IsChecked="{Binding SelectedMagic, Converter={StaticResource IntToRadio}, ConverterParameter=1}" />
+                  <TextBlock Text="Cronos' Rage" /><TextBox Text="{Binding Crlvl}" /><CheckBox IsChecked="{Binding CrAcq}" /><RadioButton GroupName="SelectedMagic" IsChecked="{Binding SelectedMagic, Converter={StaticResource IntToRadio}, ConverterParameter=2}" />
+                  <TextBlock Text="Typhon's Bane" /><TextBox Text="{Binding Tblvl}" /><CheckBox IsChecked="{Binding TbAcq}" /><RadioButton GroupName="SelectedMagic" IsChecked="{Binding SelectedMagic, Converter={StaticResource IntToRadio}, ConverterParameter=3}" />
+                  <TextBlock Text="Atlas Quake" /><TextBox Text="{Binding Aqlvl}" /><CheckBox IsChecked="{Binding AqAcq}" /><RadioButton GroupName="SelectedMagic" IsChecked="{Binding SelectedMagic, Converter={StaticResource IntToRadio}, ConverterParameter=6}" />
+                  <TextBlock Text="Head of Euryale" /><TextBox Text="{Binding Ehlvl}" /><CheckBox IsChecked="{Binding EhAcq}" /><RadioButton GroupName="SelectedMagic" IsChecked="{Binding SelectedMagic, Converter={StaticResource IntToRadio}, ConverterParameter=16}" />
                 </UniformGrid>
               </StackPanel>
             </Border>
