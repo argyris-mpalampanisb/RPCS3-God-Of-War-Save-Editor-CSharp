@@ -103,15 +103,43 @@ public class GoW3Save
     public string SaveArea { get; set; } = "";
 
     // --- Load ---
+    /// <summary>Human-readable reason the last Load failed.</summary>
+    public string LastError { get; private set; } = "";
+
+    public bool IsLoaded => _data.Length > 0;
+
     public bool Load(string folder)
     {
-        SaveFolder = folder;
-        IsUserData = folder.ToLower().Contains("-userdata");
-        Modified = false;
+        LastError = "";
+        bool isUserData = folder.ToLowerInvariant().Contains("-userdata");
 
         string dataPath = Path.Combine(folder, "SAVEDATA");
-        if (!File.Exists(dataPath)) return false;
-        _data = File.ReadAllBytes(dataPath);
+        if (!File.Exists(dataPath)) { LastError = $"SAVEDATA not found in {folder}"; return false; }
+        byte[] data = File.ReadAllBytes(dataPath);
+
+        // Make sure every offset the editor touches is inside the file
+        if (isUserData)
+        {
+            if (data.Length < 0x1E) { LastError = $"USERDATA SAVEDATA is only {data.Length} bytes; expected at least 30."; return false; }
+        }
+        else
+        {
+            if (data.Length < 0x48) { LastError = $"SAVEDATA is only {data.Length} bytes; too small for a GoW3 save."; return false; }
+            int playerLoc = SaveFile.ReadInt16(data, 0x46, true);
+            if (playerLoc < 0 || playerLoc + 0x497 > data.Length)
+            {
+                LastError = $"SAVEDATA has an invalid player offset (0x{playerLoc:X}). " +
+                            "Is it encrypted, or is this a USERDATA/SYSDATA folder?";
+                return false;
+            }
+        }
+
+        SaveFolder = folder;
+        IsUserData = isUserData;
+        Modified = false;
+        _data = data;
+        _sfo = [];
+        SaveDesc = SaveArea = "";
 
         if (!IsUserData)
         {
@@ -144,10 +172,13 @@ public class GoW3Save
     {
         if (!IsUserData)
         {
-            WriteSfoStrings();
-            File.WriteAllBytes(Path.Combine(SaveFolder, "PARAM.SFO"), _sfo);
+            if (_sfo.Length > 0)
+            {
+                WriteSfoStrings();
+                SaveIO.Write(Path.Combine(SaveFolder, "PARAM.SFO"), _sfo);
+            }
         }
-        File.WriteAllBytes(Path.Combine(SaveFolder, "SAVEDATA"), _data);
+        SaveIO.Write(Path.Combine(SaveFolder, "SAVEDATA"), _data);
         Modified = false;
         return true;
     }

@@ -32,6 +32,13 @@ public class GoWASave
     private const int OffPhoenixFea  = 0x307;
     private const int OffSubwepAmmo  = 0x317;
 
+    /// <summary>
+    /// The inventory table runs from OffInvStart up to the count byte at OffInvCount:
+    /// (0x2D7 - 0xD7) / 16 = 32 records. Writing more would overwrite the count,
+    /// Gorgon Eyes, Phoenix Feathers and the sub-weapon ammo.
+    /// </summary>
+    public const int MaxInventoryEntries = (OffInvCount - OffInvStart) / 16;
+
     // --- KPTR2-relative offsets ---
     private const int Off2Difficulty = 0x17;
     private const int Off2NGPlus     = 0x1B;
@@ -84,10 +91,22 @@ public class GoWASave
     public int TorsoIndex { get; set; }
     public int PantsIndex { get; set; }
 
-    // --- Inventory (153 items, index = item ID) ---
+    // --- Inventory (151 items, index = item ID 0x00-0x96) ---
     public bool[] Inventory { get; set; } = new bool[0x97];
 
+    // Original 16-byte record of every item in the loaded file, by item ID, so an item
+    // keeps its own data when the table is rebuilt (instead of inheriting whatever
+    // record previously sat at that position).
+    private readonly Dictionary<int, byte[]> _invRecords = new();
+
     public string FileName => $"DAT-{Channel}";
+
+    /// <summary>
+    /// Full path of the file the current Bytes came from. Save always writes here,
+    /// so changing FolderPath/Channel before a failed Load can never send this
+    /// slot's data into a different file.
+    /// </summary>
+    public string LoadedPath { get; private set; } = "";
 
     // --- Byte pattern search ---
     public static int IndexOf(byte[] haystack, byte[] needle)
@@ -131,12 +150,15 @@ public class GoWASave
         int kptr = IndexOf(data, KptrPattern);
         if (kptr == -1)
             return $"Slot {Channel}: could not find the character block (kptr pattern 00 00 03 24).";
+        if (kptr + OffSubwepAmmo >= data.Length)
+            return $"Slot {Channel}: the character block is cut off at the end of the file.";
         int kptr2 = IndexOf(data, Kptr2Pattern) - 4;
-        if (kptr2 < 0)
+        if (kptr2 < 0 || kptr2 + Off2NGPlus >= data.Length)
             return $"Slot {Channel}: could not find the settings block (kptr2 pattern 04 FF 00 00).";
 
         // Only replace the loaded state once the new file is known to be valid
         Bytes = data;
+        LoadedPath = path;
         ResetFields();
 
         KPtr = kptr;
@@ -154,19 +176,21 @@ public class GoWASave
         Swimming = Bytes[KPtr + OffSwim] == 0x50;
         Frozen   = Bytes[KPtr + OffFrozen] == 1;
 
-        XPos = (float)Math.Round(ReadSingle(KPtr + OffXPos), 5);
-        YPos = (float)Math.Round(ReadSingle(KPtr + OffYPos), 5);
-        ZPos = (float)Math.Round(ReadSingle(KPtr + OffZPos), 5);
+        // Exact values: rounding here would move Kratos slightly on every save
+        XPos = ReadSingle(KPtr + OffXPos);
+        YPos = ReadSingle(KPtr + OffYPos);
+        ZPos = ReadSingle(KPtr + OffZPos);
 
         // Inventory
-        int invCount = Bytes[KPtr + OffInvCount];
+        int invCount = Math.Min((int)Bytes[KPtr + OffInvCount], MaxInventoryEntries);
         Array.Clear(Inventory, 0, Inventory.Length);
-        for (int i = 0; i < invCount && i < 0x97; i++)
+        for (int i = 0; i < invCount; i++)
         {
             int loc = KPtr + OffInvStart + 16 * i;
-            if (loc >= Bytes.Length) break;
             byte itemId = Bytes[loc];
+            if (itemId >= Inventory.Length) continue;   // unknown item: ignore instead of crashing
             Inventory[itemId] = true;
+            _invRecords[itemId] = Bytes.AsSpan(loc, 16).ToArray();
 
             int wIdx = Array.IndexOf(WeaponIds, itemId);
             if (wIdx >= 0)
@@ -216,13 +240,22 @@ public class GoWASave
         PantsIndex = 0;
         Swimming = Frozen = NewGamePlus = false;
         Array.Clear(Inventory);
+        _invRecords.Clear();
     }
 
     // --- Save ---
     public string? Save()
     {
         if (!IsLoaded) return "No save loaded.";
-        if (string.IsNullOrEmpty(FolderPath)) return "No folder selected.";
+        if (string.IsNullOrEmpty(LoadedPath)) return "No save loaded.";
+
+        int wanted = Inventory.Count(b => b);
+        if (wanted > MaxInventoryEntries)
+            return $"Too many inventory items ticked ({wanted}). The save only has room for " +
+                   $"{MaxInventoryEntries}; untick {wanted - MaxInventoryEntries} and save again. Nothing was written.";
+        for (int i = 0; i < WeaponOrbs.Length; i++)
+            if (WeaponOrbs[i] is < 0 or > 0xFFFF)
+                return $"Weapon orbs must be between 0 and 65,535 (got {WeaponOrbs[i]:n0}). Nothing was written.";
 
         WriteSingle(KPtr + OffHealth, Health);
         WriteSingle(KPtr + OffHealthRegen, HealthRegen);
@@ -236,8 +269,12 @@ public class GoWASave
         WriteSingle(KPtr + OffYPos, YPos);
         WriteSingle(KPtr + OffZPos, ZPos);
 
-        Bytes[KPtr + OffSwim] = Swimming ? (byte)0x50 : (byte)0x08;
-        Bytes[KPtr + OffFrozen] = Frozen ? (byte)1 : (byte)0;
+        // Stance/frozen bytes hold more states than the two the editor knows
+        // (real saves have 0x20 here), so they are only rewritten when toggled.
+        if (Swimming != (Bytes[KPtr + OffSwim] == 0x50))
+            Bytes[KPtr + OffSwim] = Swimming ? (byte)0x50 : (byte)0x08;
+        if (Frozen != (Bytes[KPtr + OffFrozen] == 1))
+            Bytes[KPtr + OffFrozen] = Frozen ? (byte)1 : (byte)0;
 
         bool noEleSel = true;
         int invCount = 0;
@@ -247,7 +284,11 @@ public class GoWASave
             if (!Inventory[id]) continue;
 
             int loc = KPtr + OffInvStart + 16 * invCount;
-            if (loc + 16 > Bytes.Length) break;
+
+            // Start from this item's own record (or a clean one for a newly added item)
+            var record = Bytes.AsSpan(loc, 16);
+            if (_invRecords.TryGetValue(id, out var original)) original.CopyTo(record);
+            else record.Clear();
 
             Bytes[loc] = (byte)id;
             Bytes[loc + 5] = 1;
@@ -290,8 +331,11 @@ public class GoWASave
         Bytes[KPtr2 + Off2Difficulty] = (byte)Difficulty;
         Bytes[KPtr2 + Off2NGPlus]     = NewGamePlus ? (byte)1 : (byte)0;
 
-        string path = Path.Combine(FolderPath, FileName);
-        File.WriteAllBytes(path, Bytes);
+        // Clear the records past the new end of the table (leftovers from removed items)
+        int tableEnd = KPtr + OffInvStart + 16 * MaxInventoryEntries;
+        Bytes.AsSpan(KPtr + OffInvStart + 16 * invCount, tableEnd - (KPtr + OffInvStart + 16 * invCount)).Clear();
+
+        SaveIO.Write(LoadedPath, Bytes);
 
         Modified = false;
         return null;

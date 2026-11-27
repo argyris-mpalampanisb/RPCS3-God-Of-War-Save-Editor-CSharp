@@ -97,18 +97,16 @@ public static class SaveFile
     }
 
     /// <summary>
-    /// GoW1 checksum: sum of each byte weighted by 16^(2*(3 - i%4)).
-    /// Equivalent to summing the file as consecutive big-endian uint32s.
+    /// GoW1/GoW2 checksum: sum of each byte weighted by 16^(2*(3 - i%4)),
+    /// i.e. the file summed as consecutive big-endian uint32s (mod 2^32).
+    /// Verified against slot files written by the game itself.
     /// </summary>
     public static uint ComputeChecksum(ReadOnlySpan<byte> data)
     {
-        ulong checksum = 0;
+        uint checksum = 0;
         for (int i = 0; i < data.Length; i++)
-        {
-            ulong power = 16UL << (4 * (3 - (i % 4)));
-            checksum += (ulong)data[i] * power;
-        }
-        return (uint)(checksum & 0xFFFFFFFFUL);
+            checksum += (uint)data[i] << (8 * (3 - (i % 4)));   // wraps mod 2^32
+        return checksum;
     }
 
     /// <summary>
